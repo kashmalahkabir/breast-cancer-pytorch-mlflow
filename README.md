@@ -9,7 +9,7 @@ Predicts whether a tumour is malignant or benign from 30 measurements, using a s
 - Best setting: learning rate 0.01, test accuracy 0.9825
 
 ## Run
-pip install -r requirements.txt
+pip install -r requirements-train.txt
 python train.py
 python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
 Then open http://127.0.0.1:5000

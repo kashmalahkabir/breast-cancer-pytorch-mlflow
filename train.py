@@ -1,0 +1,77 @@
+from sklearn.datasets import load_breast_cancer
+
+data = load_breast_cancer()
+X = data.data
+y = data.target
+
+print("Rows and columns:", X.shape)
+print("First 5 feature names:", data.feature_names[:5])
+print("Target names:", data.target_names)
+print("Malignant (0):", (y == 0).sum(), " Benign (1):", (y == 1).sum())
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+import torch
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+X_train = torch.tensor(X_train, dtype=torch.float32)
+X_test = torch.tensor(X_test, dtype=torch.float32)
+y_train = torch.tensor(y_train, dtype=torch.float32).reshape(-1, 1)
+y_test = torch.tensor(y_test, dtype=torch.float32).reshape(-1, 1)
+
+print("Train:", X_train.shape, "Test:", X_test.shape)
+
+import torch.nn as nn
+import mlflow
+
+mlflow.set_tracking_uri("sqlite:///mlflow.db")
+mlflow.set_experiment("breast-cancer-pytorch")
+
+
+def train_model(lr, hidden):
+    torch.manual_seed(42)
+    model = nn.Sequential(
+        nn.Linear(30, hidden),
+        nn.ReLU(),
+        nn.Linear(hidden, 1),
+        nn.Sigmoid(),
+    )
+    loss_fn = nn.BCELoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    for epoch in range(100):
+        pred = model(X_train)
+        loss = loss_fn(pred, y_train)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+    with torch.no_grad():
+        test_pred = (model(X_test) > 0.5).float()
+        accuracy = (test_pred == y_test).float().mean().item()
+    return model, loss.item(), accuracy
+
+
+for lr in [0.001, 0.01, 0.1]:
+    with mlflow.start_run(run_name=f"lr_{lr}"):
+        model, final_loss, accuracy = train_model(lr, 16)
+        mlflow.log_param("learning_rate", lr)
+        mlflow.log_param("hidden_units", 16)
+        mlflow.log_param("epochs", 100)
+        mlflow.log_metric("train_loss", final_loss)
+        mlflow.log_metric("test_accuracy", accuracy)
+        print("lr", lr, "loss", round(final_loss, 4), "accuracy", round(accuracy, 4))
+
+with mlflow.start_run(run_name="final_model"):
+    model, final_loss, accuracy = train_model(0.01, 16)
+    mlflow.log_param("learning_rate", 0.01)
+    mlflow.log_param("hidden_units", 16)
+    mlflow.log_param("epochs", 100)
+    mlflow.log_metric("train_loss", final_loss)
+    mlflow.log_metric("test_accuracy", accuracy)
+    mlflow.pytorch.log_model(model, name="model", input_example=X_train[:5].numpy())
+    print("Final model logged. Accuracy:", round(accuracy, 4))

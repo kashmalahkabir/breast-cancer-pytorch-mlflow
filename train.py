@@ -75,3 +75,8 @@ with mlflow.start_run(run_name="final_model"):
     mlflow.log_metric("test_accuracy", accuracy)
     mlflow.pytorch.log_model(model, name="model", input_example=X_train[:5].numpy())
     print("Final model logged. Accuracy:", round(accuracy, 4))
+
+    import numpy as np
+
+np.savez("scaler.npz", mean=scaler.mean_, scale=scaler.scale_)
+torch.save(model.state_dict(), "model.pt")

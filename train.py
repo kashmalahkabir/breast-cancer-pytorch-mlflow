@@ -50,6 +50,9 @@ def train_model(lr, hidden):
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
+
+    model.eval()
+    
     with torch.no_grad():
         test_pred = (model(X_test) > 0.5).float()
         accuracy = (test_pred == y_test).float().mean().item()

@@ -60,9 +60,10 @@ def train_model(lr, hidden):
         accuracy = (test_pred == y_test).float().mean().item()
     return model, loss.item(), accuracy
 
-
+# Test model with different learning rates
 for lr in [0.001, 0.01, 0.1]:
     with mlflow.start_run(run_name=f"lr_{lr}"):
+        # Train model with selected learning rate
         model, final_loss, accuracy = train_model(lr, 16)
         mlflow.log_param("learning_rate", lr)
         mlflow.log_param("hidden_units", 16)
@@ -81,8 +82,8 @@ with mlflow.start_run(run_name="final_model"):
     mlflow.log_metric("test_accuracy", accuracy)
     mlflow.pytorch.log_model(model, name="model", input_example=X_train[:5].numpy())
     print("Final model logged. Accuracy:", round(accuracy, 4))
-
-    import numpy as np
+ import numpy as np
+# Save scaler mean and scale values
 np.savez("scaler.npz", mean=scaler.mean_, scale=scaler.scale_)
 # Save trained model weights and biases
 torch.save(model.state_dict(), "model.pt")

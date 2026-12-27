@@ -1,15 +1,17 @@
 # Import the Breast Cancer dataset from Scikit-Learn
 from sklearn.datasets import load_breast_cancer
-
+# Load the dataset
 data = load_breast_cancer()
+# Separate input features (X) and target/output labels (y)
 X = data.data
 y = data.target
-
+# Display the number of rows and columns in the dataset
 print("Rows and columns:", X.shape)
 print("First 5 feature names:", data.feature_names[:5])
 print("Target names:", data.target_names)
+# Count malignant and benign cases
 print("Malignant (0):", (y == 0).sum(), " Benign (1):", (y == 1).sum())
-
+# Import functions for splitting and scaling data
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 import torch
@@ -68,6 +70,7 @@ for lr in [0.001, 0.01, 0.1]:
         print("lr", lr, "loss", round(final_loss, 4), "accuracy", round(accuracy, 4))
 
 with mlflow.start_run(run_name="final_model"):
+     # Train final model with learning rate 0.01
     model, final_loss, accuracy = train_model(0.01, 16)
     mlflow.log_param("learning_rate", 0.01)
     mlflow.log_param("hidden_units", 16)
@@ -78,6 +81,6 @@ with mlflow.start_run(run_name="final_model"):
     print("Final model logged. Accuracy:", round(accuracy, 4))
 
     import numpy as np
-
 np.savez("scaler.npz", mean=scaler.mean_, scale=scaler.scale_)
+# Save trained model weights and biases
 torch.save(model.state_dict(), "model.pt")

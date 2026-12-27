@@ -15,14 +15,14 @@ print("Malignant (0):", (y == 0).sum(), " Benign (1):", (y == 1).sum())
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 import torch
-
+# Split data into 80% training and 20% testing
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42)
-
+# Standardize features to bring them to a similar scale
 scaler = StandardScaler()
 X_train = scaler.fit_transform(X_train)
 X_test = scaler.transform(X_test)
-
+# Convert data into PyTorch tensors
 X_train = torch.tensor(X_train, dtype=torch.float32)
 X_test = torch.tensor(X_test, dtype=torch.float32)
 y_train = torch.tensor(y_train, dtype=torch.float32).reshape(-1, 1)
@@ -32,12 +32,14 @@ print("Train:", X_train.shape, "Test:", X_test.shape)
 
 import torch.nn as nn
 import mlflow
-
+# Set MLflow tracking database and experiment name
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("breast-cancer-pytorch")
 
-
+# Function to train and evaluate the model
+# lr = learning rate, hidden = hidden layer neurons
 def train_model(lr, hidden):
+     # Set random seed for reproducible results
     torch.manual_seed(42)
     model = nn.Sequential(
         nn.Linear(30, hidden),
